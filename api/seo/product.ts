@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { createHmac, createHash, timingSafeEqual } from 'node:crypto';
 
 // Serves /product/:handle with the product's own <title>, meta description,
 // Open Graph/Twitter tags, canonical URL and Product structured data already
@@ -865,6 +866,161 @@ async function serveIndexNow(req: VercelRequest, res: VercelResponse) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// mode=orderpaid: records each paid Shopify order as a GA4 "purchase" on the
+// server. The checkout pixel runs in Shopify's sandbox, where gtag.js cannot
+// use cookies, so its purchase events never reached Analytics. Here Shopify's
+// "Order payment" webhook calls this route and the purchase is sent with the
+// GA4 Measurement Protocol, using the visitor and session IDs the site stores
+// in the cart (src/lib/gaIds.ts), so the sale is credited to the channel that
+// brought the customer.
+//
+// Needs two environment variables:
+//   SHOPIFY_WEBHOOK_SECRET - the signing key shown in Shopify admin under
+//                            Settings > Notifications > Webhooks
+//   GA_API_SECRET          - a Measurement Protocol API secret of the
+//                            G-PZM0NJ987N web data stream
+
+const GA_MEASUREMENT_ID = 'G-PZM0NJ987N';
+const GA_MP_ENDPOINT = 'https://www.google-analytics.com/mp/collect';
+
+async function readRawBody(req: VercelRequest): Promise<Buffer> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of req as any) {
+    chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk);
+  }
+  return Buffer.concat(chunks as unknown as Uint8Array[]);
+}
+
+function isValidShopifyHmac(rawBody: Buffer, header: string | undefined, secret: string) {
+  if (!header) return false;
+  const expected = createHmac('sha256', secret).update(rawBody as unknown as Uint8Array).digest();
+  let received: Buffer;
+  try {
+    received = Buffer.from(header, 'base64');
+  } catch {
+    return false;
+  }
+  return received.length === expected.length && timingSafeEqual(received as unknown as Uint8Array, expected as unknown as Uint8Array);
+}
+
+function noteAttribute(order: any, name: string): string | undefined {
+  const found = (order.note_attributes || []).find((a: any) => a?.name === name);
+  const value = found?.value;
+  return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+}
+
+// Orders that never passed through ildistributions.com (for example checkouts
+// opened straight from Shopify) carry no GA visitor ID. GA4 still needs one,
+// so derive a stable one from the order so a webhook retry reuses it.
+function fallbackClientId(order: any) {
+  const digits = createHash('sha256').update(String(order.id)).digest().readUInt32BE(0);
+  const created = Math.floor(new Date(order.created_at || Date.now()).getTime() / 1000);
+  return `${digits}.${created}`;
+}
+
+function money(value: unknown) {
+  const n = Number(value);
+  return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0;
+}
+
+function buildPurchaseEvent(order: any) {
+  const clientId = noteAttribute(order, '_ga_client_id');
+  const sessionId = noteAttribute(order, '_ga_session_id');
+  const shipping = (order.shipping_lines || []).reduce(
+    (sum: number, line: any) => sum + money(line?.discounted_price ?? line?.price),
+    0
+  );
+
+  const params: Record<string, unknown> = {
+    // Same ID format the checkout pixel used, so GA4 de-duplicates if both arrive.
+    transaction_id: order.admin_graphql_api_id || `gid://shopify/Order/${order.id}`,
+    currency: order.currency || order.presentment_currency || 'USD',
+    value: money(order.current_total_price ?? order.total_price),
+    tax: money(order.current_total_tax ?? order.total_tax),
+    shipping: money(shipping),
+    coupon: order.discount_codes?.[0]?.code || undefined,
+    engagement_time_msec: 1,
+    items: (order.line_items || []).map((line: any) => ({
+      item_id: line.variant_id ? `gid://shopify/ProductVariant/${line.variant_id}` : line.sku || String(line.id),
+      item_name: line.title,
+      item_variant: line.variant_title || undefined,
+      price: money(line.price),
+      quantity: Number(line.quantity) || 1,
+    })),
+  };
+  if (sessionId) params.session_id = sessionId;
+
+  const body: Record<string, unknown> = {
+    client_id: clientId || fallbackClientId(order),
+    events: [{ name: 'purchase', params }],
+  };
+
+  // Date the purchase when it happened; GA4 accepts up to 72 hours back.
+  const createdMs = new Date(order.processed_at || order.created_at || '').getTime();
+  if (Number.isFinite(createdMs) && Date.now() - createdMs < 71 * 3600 * 1000) {
+    body.timestamp_micros = String(createdMs * 1000);
+  }
+  return { body, hasVisitorId: Boolean(clientId) };
+}
+
+async function serveOrderPaid(req: VercelRequest, res: VercelResponse) {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Robots-Tag', 'noindex');
+
+  if (req.method !== 'POST') {
+    res.status(405).json({ error: 'Method not allowed' });
+    return;
+  }
+  const webhookSecret = process.env.SHOPIFY_WEBHOOK_SECRET;
+  const apiSecret = process.env.GA_API_SECRET;
+  if (!webhookSecret || !apiSecret) {
+    res.status(503).json({ error: 'Not configured' });
+    return;
+  }
+
+  const raw = await readRawBody(req);
+  const hmacHeader = req.headers['x-shopify-hmac-sha256'];
+  if (!isValidShopifyHmac(raw, Array.isArray(hmacHeader) ? hmacHeader[0] : hmacHeader, webhookSecret)) {
+    res.status(401).json({ error: 'Invalid signature' });
+    return;
+  }
+
+  let order: any;
+  try {
+    order = JSON.parse(raw.toString('utf8'));
+  } catch {
+    res.status(400).json({ error: 'Invalid JSON' });
+    return;
+  }
+
+  // Test orders and the "Send test notification" sample are acknowledged
+  // but not recorded, so they don't count as sales.
+  if (order?.test === true || !order?.id) {
+    res.status(200).json({ recorded: false, reason: 'test order' });
+    return;
+  }
+
+  const { body, hasVisitorId } = buildPurchaseEvent(order);
+  try {
+    const url = `${GA_MP_ENDPOINT}?measurement_id=${GA_MEASUREMENT_ID}&api_secret=${encodeURIComponent(apiSecret)}`;
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    // GA answers 2xx when it accepted the request. A non-2xx makes Shopify
+    // retry the webhook later.
+    if (!response.ok) {
+      res.status(502).json({ recorded: false, gaStatus: response.status });
+      return;
+    }
+    res.status(200).json({ recorded: true, hasVisitorId });
+  } catch {
+    res.status(502).json({ recorded: false });
+  }
+}
+
 // Also serves routes Google should not index (kept in this same function
 // because the Vercel Hobby plan allows at most 12 functions per deployment):
 //   mode=notfound -> any URL the site does not have: real 404 + noindex.
@@ -896,6 +1052,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
   if (mode === 'indexnow') {
     await serveIndexNow(req, res);
+    return;
+  }
+  if (mode === 'orderpaid') {
+    await serveOrderPaid(req, res);
     return;
   }
   if (mode === 'page') {
