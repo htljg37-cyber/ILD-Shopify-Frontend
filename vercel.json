@@ -83,5 +83,17 @@
       "source": "/(.*)",
       "destination": "/api/seo/product?mode=notfound"
     }
-  ]
+  ],
+  "schedules": {
+    "indexnow-recent": {
+      "schedule": "23 */6 * * *",
+      "path": "/api/seo/product?mode=indexnow&hours=8",
+      "requestMethod": "GET"
+    },
+    "indexnow-weekly": {
+      "schedule": "41 9 * * 0",
+      "path": "/api/seo/product?mode=indexnow&all=1",
+      "requestMethod": "GET"
+    }
+  }
 }

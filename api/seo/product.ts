@@ -22,7 +22,15 @@ const PRODUCT_SEO_QUERY = `
       vendor
       tags
       description
+      descriptionHtml
       availableForSale
+      collections(first: 5) {
+        nodes {
+          handle
+          title
+          products(first: 10) { nodes { handle title } }
+        }
+      }
       seo { title description }
       featuredImage { url altText }
       priceRange { minVariantPrice { amount currencyCode } }
@@ -277,6 +285,162 @@ function injectSeo(html: string, product: any, url: string) {
   ].join('\n    ');
 
   return out.replace('</head>', `    ${extraHead}\n  </head>`);
+}
+
+// ---------------------------------------------------------------------------
+// Server-rendered page content. The app shell's <div id="root"></div> is empty
+// until JavaScript runs, so Google only sees a page's text and links after its
+// slower rendering pass, which leaves many products "Discovered - currently
+// not indexed". These helpers put the same content the page shows (name,
+// price, description, image, links to related products) into #root. React's
+// createRoot() replaces it as soon as the app boots, so visitors see the
+// normal page; crawlers read it on the first fetch.
+
+const SSR_STYLE = `<style>
+.ssr{max-width:1040px;margin:0 auto;padding:32px 20px 64px;font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;color:#111;background:#FAFAFA}
+.ssr a{color:#0f5132}
+.ssr-crumbs{font-size:14px;margin-bottom:20px}
+.ssr-crumbs a{text-decoration:none}
+.ssr-product{display:grid;gap:32px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:768px){.ssr-product{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.ssr-product img{width:100%;height:auto;border-radius:12px;background:#fff}
+.ssr h1{font-size:28px;margin:0 0 12px}
+.ssr-price{font-size:22px;font-weight:700;margin:0 0 4px}
+.ssr-meta{font-size:14px;color:#555;margin:0 0 20px}
+.ssr-desc{font-size:15px}
+.ssr-list{list-style:none;padding:0;margin:0;display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.ssr h2{font-size:20px;margin:40px 0 12px}
+</style>`;
+
+const ALLOWED_DESCRIPTION_TAGS = new Set([
+  'p', 'br', 'ul', 'ol', 'li', 'strong', 'b', 'em', 'i', 'h2', 'h3', 'h4', 'h5', 'h6',
+]);
+
+// Keeps only simple formatting tags (no attributes) from the product
+// description, so nothing in it can run script or break the page layout.
+function sanitizeDescriptionHtml(html: string) {
+  return html
+    .replace(/<(script|style|iframe|object|embed|svg|template)[\s\S]*?<\/\1\s*>/gi, '')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<\/?([a-z0-9]+)\b[^>]*>/gi, (tag, name: string) => {
+      const lower = name.toLowerCase();
+      if (!ALLOWED_DESCRIPTION_TAGS.has(lower)) return '';
+      const closing = tag.startsWith('</');
+      if (lower === 'br') return '<br>';
+      // Product titles already use the page's single h1; demote headings.
+      const out = /^h[2-6]$/.test(lower) ? 'h3' : lower;
+      return closing ? `</${out}>` : `<${out}>`;
+    })
+    .trim();
+}
+
+function formatMoney(amount: string | number, currency: string) {
+  const value = Number(amount);
+  if (Number.isNaN(value)) return '';
+  try {
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(value);
+  } catch {
+    return `$${value.toFixed(2)}`;
+  }
+}
+
+function sizedImageUrl(url: string, width: number) {
+  try {
+    const parsed = new URL(url);
+    parsed.searchParams.set('width', String(width));
+    return parsed.toString();
+  } catch {
+    return url;
+  }
+}
+
+function injectRootContent(html: string, content: string) {
+  return html.replace(
+    /<div id="root"><\/div>/,
+    `<div id="root">${SSR_STYLE}<div class="ssr">${content}</div></div>`
+  );
+}
+
+// The first of the product's collections that is a real browsing collection
+// (the catch-all "all" collection is served as /catalog instead).
+function primaryCollection(product: any) {
+  const nodes: any[] = product.collections?.nodes || [];
+  return nodes.find((c) => c?.handle && c.handle !== 'all' && c.handle !== 'frontpage') || null;
+}
+
+function renderProductContent(product: any) {
+  const price = product.priceRange?.minVariantPrice;
+  const priceText = price ? formatMoney(price.amount, price.currencyCode) : '';
+  const brand = getBrand(product);
+  const collection = primaryCollection(product);
+  const description = product.descriptionHtml
+    ? sanitizeDescriptionHtml(product.descriptionHtml)
+    : `<p>${escapeHtml(product.description || '')}</p>`;
+
+  const crumbs = [
+    `<a href="/">Home</a>`,
+    collection
+      ? `<a href="/collections/${escapeHtml(collection.handle)}">${escapeHtml(collection.title)}</a>`
+      : `<a href="/catalog">Catalog</a>`,
+    `<span>${escapeHtml(product.title)}</span>`,
+  ].join(' &rsaquo; ');
+
+  const image = product.featuredImage?.url
+    ? `<img src="${escapeHtml(sizedImageUrl(product.featuredImage.url, 800))}" alt="${escapeHtml(
+        product.featuredImage.altText || product.title
+      )}" width="800" height="800">`
+    : '';
+
+  const seen = new Set<string>([product.handle]);
+  const related: { handle: string; title: string }[] = [];
+  for (const c of product.collections?.nodes || []) {
+    for (const p of c?.products?.nodes || []) {
+      if (!p?.handle || seen.has(p.handle)) continue;
+      seen.add(p.handle);
+      related.push(p);
+      if (related.length >= 8) break;
+    }
+    if (related.length >= 8) break;
+  }
+
+  const relatedHtml = related.length
+    ? `<h2>More ${collection ? escapeHtml(collection.title) : 'collectibles'}</h2><ul class="ssr-list">${related
+        .map((p) => `<li><a href="/product/${escapeHtml(p.handle)}">${escapeHtml(p.title)}</a></li>`)
+        .join('')}</ul>`
+    : '';
+
+  return `<nav class="ssr-crumbs" aria-label="Breadcrumb">${crumbs}</nav>
+<article class="ssr-product">
+  <div>${image}</div>
+  <div>
+    <h1>${escapeHtml(product.title)}</h1>
+    ${priceText ? `<p class="ssr-price">${escapeHtml(priceText)}</p>` : ''}
+    <p class="ssr-meta">${escapeHtml(brand)} &middot; ${
+      product.availableForSale ? 'In stock' : 'Sold out'
+    } &middot; Brand new</p>
+    <div class="ssr-desc">${description}</div>
+  </div>
+</article>
+${relatedHtml}
+<p><a href="/catalog">Shop all collectibles</a> &middot; <a href="/new-arrivals">New arrivals</a></p>`;
+}
+
+function renderCollectionContent(collection: any) {
+  const products: any[] = collection.products?.nodes || [];
+  const items = products
+    .map((p) => {
+      const price = p.priceRange?.minVariantPrice;
+      const priceText = price ? ` &ndash; ${escapeHtml(formatMoney(price.amount, price.currencyCode))}` : '';
+      return `<li><a href="/product/${escapeHtml(p.handle)}">${escapeHtml(p.title)}</a>${priceText}</li>`;
+    })
+    .join('');
+  return `<nav class="ssr-crumbs" aria-label="Breadcrumb"><a href="/">Home</a> &rsaquo; <a href="/collections">Collections</a> &rsaquo; <span>${escapeHtml(
+    collection.title
+  )}</span></nav>
+<h1>${escapeHtml(collection.title)}</h1>
+${collection.description ? `<p class="ssr-desc">${escapeHtml(collection.description)}</p>` : ''}
+${items ? `<ul class="ssr-list">${items}</ul>` : ''}
+<p><a href="/catalog">Shop all collectibles</a></p>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -558,6 +722,9 @@ const COLLECTION_SEO_QUERY = `
       description
       seo { title description }
       image { url }
+      products(first: 100) {
+        nodes { handle title priceRange { minVariantPrice { amount currencyCode } } }
+      }
     }
   }
 `;
@@ -612,9 +779,90 @@ async function serveCollection(req: VercelRequest, res: VercelResponse, handle: 
     html = replaceTag(html, /<meta\s+name="twitter:image"[\s\S]*?\/>/, `<meta name="twitter:image" content="${img}" />`);
   }
   html = setCanonical(html, u);
+  html = injectRootContent(html, renderCollectionContent(collection));
 
   res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=86400');
   res.status(200).send(html);
+}
+
+// ---------------------------------------------------------------------------
+// mode=indexnow: tells Bing (and the other IndexNow search engines; ChatGPT
+// search uses Bing's index) which product pages are new or changed, so they
+// are crawled within hours instead of waiting to be found. Run by the
+// "indexnow-recent" and "indexnow-weekly" schedules in vercel.json:
+//   ?mode=indexnow&hours=8  -> products updated in the last 8 hours
+//   ?mode=indexnow&all=1    -> every URL in the sitemap (weekly sweep)
+// The key file public/<INDEXNOW_KEY>.txt proves the site owns the key. The
+// route is public, so it only runs with the CRON_SECRET that Vercel's
+// scheduler sends.
+
+const INDEXNOW_KEY = '977c731ea50a749c7b106b7f2790880a';
+const INDEXNOW_ENDPOINT = 'https://api.indexnow.org/indexnow';
+
+const RECENT_PRODUCTS_QUERY = `
+  query RecentProducts($cursor: String, $query: String!) {
+    products(first: 250, after: $cursor, query: $query) {
+      pageInfo { hasNextPage endCursor }
+      nodes { handle }
+    }
+  }
+`;
+
+async function loadRecentlyUpdatedProductUrls(hours: number) {
+  const since = new Date(Date.now() - hours * 3600 * 1000).toISOString().replace(/\.\d{3}Z$/, 'Z');
+  const urls: string[] = [];
+  let cursor: string | null = null;
+  for (let page = 0; page < 20; page += 1) {
+    const data = await storefront(RECENT_PRODUCTS_QUERY, { cursor, query: `updated_at:>'${since}'` });
+    for (const node of data.products.nodes) urls.push(`${SITE_URL}/product/${node.handle}`);
+    if (!data.products.pageInfo.hasNextPage) break;
+    cursor = data.products.pageInfo.endCursor;
+  }
+  return urls;
+}
+
+async function serveIndexNow(req: VercelRequest, res: VercelResponse) {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Robots-Tag', 'noindex');
+
+  const secret = process.env.CRON_SECRET;
+  if (!secret || req.headers.authorization !== `Bearer ${secret}`) {
+    res.status(401).json({ error: 'Unauthorized' });
+    return;
+  }
+
+  try {
+    let urls: string[];
+    if (req.query.all === '1') {
+      urls = (await loadSitemapEntries()).map((entry) => entry.loc);
+    } else {
+      const hours = Math.min(168, Math.max(1, Number(req.query.hours) || 8));
+      urls = await loadRecentlyUpdatedProductUrls(hours);
+      // Listing pages show new products too.
+      if (urls.length) urls.push(`${SITE_URL}/new-arrivals`, `${SITE_URL}/catalog`);
+    }
+
+    if (!urls.length) {
+      res.status(200).json({ submitted: 0 });
+      return;
+    }
+
+    const response = await fetch(INDEXNOW_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json; charset=utf-8' },
+      body: JSON.stringify({
+        host: new URL(SITE_URL).host,
+        key: INDEXNOW_KEY,
+        keyLocation: `${SITE_URL}/${INDEXNOW_KEY}.txt`,
+        urlList: urls.slice(0, 10000),
+      }),
+    });
+    // 200 and 202 both mean the URLs were received.
+    const ok = response.status === 200 || response.status === 202;
+    res.status(ok ? 200 : 502).json({ submitted: ok ? Math.min(urls.length, 10000) : 0, indexNowStatus: response.status });
+  } catch {
+    res.status(503).json({ error: 'IndexNow submission failed' });
+  }
 }
 
 // Also serves routes Google should not index (kept in this same function
@@ -644,6 +892,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
   if (mode === 'gmcfeed') {
     await serveGmcFeed(res);
+    return;
+  }
+  if (mode === 'indexnow') {
+    await serveIndexNow(req, res);
     return;
   }
   if (mode === 'page') {
@@ -676,6 +928,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const product = handle ? await loadProduct(handle) : null;
     if (product) {
       html = injectSeo(html, product, `${SITE_URL}/product/${product.handle}`);
+      html = injectRootContent(html, renderProductContent(product));
       // Cache at the edge for 10 minutes, serve stale while refreshing.
       res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=86400');
     } else {
