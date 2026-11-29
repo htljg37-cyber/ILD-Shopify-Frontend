@@ -6,6 +6,17 @@
   },
   "redirects": [
     {
+      "source": "/:path((?!api/).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "hooks.ildistributions.com"
+        }
+      ],
+      "destination": "https://www.ildistributions.com/:path",
+      "permanent": true
+    },
+    {
       "source": "/products/:handle",
       "destination": "/product/:handle",
       "permanent": true

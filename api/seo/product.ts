@@ -877,7 +877,11 @@ async function serveIndexNow(req: VercelRequest, res: VercelResponse) {
 //
 // Needs two environment variables:
 //   SHOPIFY_WEBHOOK_SECRET - the signing key shown in Shopify admin under
-//                            Settings > Notifications > Webhooks
+//                            Settings > Notifications > Webhooks. Shopify refuses
+//                            the store's own domains as webhook URLs, so the
+//                            webhook points at hooks.ildistributions.com (a
+//                            Vercel-only subdomain; vercel.json redirects every
+//                            non-API path there to www)
 //   GA_API_SECRET          - a Measurement Protocol API secret of the
 //                            G-PZM0NJ987N web data stream
 
