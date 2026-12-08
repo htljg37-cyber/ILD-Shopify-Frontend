@@ -1233,6 +1233,75 @@ export function ProductPage({
 
 
 
+  const variantsWithSelection = useMemo(
+    () =>
+      Array.from(variantIndex.selectionsById.entries()).map(
+        ([id, selection]: [string, any]) => ({
+          variant: variantIndex.byId.get(id),
+          selection: selection as Record<string, string>,
+        })
+      ),
+    [variantIndex]
+  );
+
+  // A value is shown only if some variant has it together with the values
+  // already chosen for the options before it (for example, a display type
+  // that exists for the selected size). Values that never go with those
+  // choices are hidden instead of looking sold out.
+  const optionValueExists = useCallback(
+    (optionIndex: number, optionName: string, optionValue: string) => {
+      const earlierNames = visibleOptions
+        .slice(0, optionIndex)
+        .map((option: any) => option.name);
+      return variantsWithSelection.some(
+        ({selection}) =>
+          selection[optionName] === optionValue &&
+          earlierNames.every(
+            (name: string) =>
+              !selectedOptions[name] || selection[name] === selectedOptions[name]
+          )
+      );
+    },
+    [selectedOptions, variantsWithSelection, visibleOptions]
+  );
+
+  // For the first option, if the exact combination is missing or sold out, fall back to the in-stock
+  // variant with this value that keeps the most current choices (earlier
+  // options count more). A value is disabled only when every variant that
+  // carries it is sold out, never because of which photo is being viewed.
+  const resolveCandidateForOption = useCallback(
+    (optionIndex: number, optionName: string, optionValue: string) => {
+      const exact = resolveVariantForOption(optionName, optionValue);
+      if (exact && !exact.isOutOfStock && exact.availableForSale) return exact;
+      // Later options only show values that go with the earlier choices, so a
+      // sold-out one stays marked sold out instead of changing those choices.
+      if (optionIndex > 0) return exact || null;
+
+      let best: any = null;
+      let bestScore = -1;
+      for (const {variant, selection} of variantsWithSelection) {
+        if (!variant || selection[optionName] !== optionValue) continue;
+        if (variant.isOutOfStock || !variant.availableForSale) continue;
+        let score = 0;
+        visibleOptions.forEach((option: any, index: number) => {
+          if (
+            option.name !== optionName &&
+            selectedOptions[option.name] &&
+            selection[option.name] === selectedOptions[option.name]
+          ) {
+            score += visibleOptions.length - index;
+          }
+        });
+        if (score > bestScore) {
+          best = variant;
+          bestScore = score;
+        }
+      }
+      return best || exact || null;
+    },
+    [resolveVariantForOption, selectedOptions, variantsWithSelection, visibleOptions]
+  );
+
   const selectVariantFromOption = useCallback((variant: any) => {
 
     if (!variant?.id || variant.isOutOfStock || !variant.availableForSale) return;
@@ -2109,7 +2178,7 @@ export function ProductPage({
 
                   <div className="mb-5 space-y-4 border-b border-[#E7E9E6] pb-5">
 
-                    {visibleOptions.map((option: any) => (
+                    {visibleOptions.map((option: any, optionIndex: number) => (
 
                       <div key={option.id || option.name}>
 
@@ -2139,25 +2208,20 @@ export function ProductPage({
 
                           {option.values.map((value: string) => {
 
-                            const candidate = resolveVariantForOption(
-
-                              option.name,
-
-                              value
-
-                            );
-
-                            const isSelected =
-
-                              selectedOptions[option.name] === value;
-
-                            const isUnavailable =
-
-                              !candidate ||
-
-                              candidate.isOutOfStock ||
-
-                              !candidate.availableForSale;
+                            if (!optionValueExists(optionIndex, option.name, value)) {
+                              return null;
+                            }
+                            const candidate = resolveCandidateForOption(
+                              optionIndex,
+                              option.name,
+                              value
+                            );
+                            const isSelected =
+                              selectedOptions[option.name] === value;
+                            const isUnavailable =
+                              !candidate ||
+                              candidate.isOutOfStock ||
+                              !candidate.availableForSale;
 
 
 
