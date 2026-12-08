@@ -43,6 +43,23 @@ function getOptimizedProductImage(url = '', width = 560) {
   }
 }
 
+// Lowest and highest variant price, for showing "$49.99 – $139.99" on cards
+// when a product's variants have different prices.
+function getVariantPriceRange(product: any) {
+  const prices: number[] = [];
+  const add = (amount: unknown) => {
+    const value = Number(amount);
+    if (Number.isFinite(value) && value > 0) prices.push(value);
+  };
+  add(product?.priceRange?.minVariantPrice?.amount);
+  add(product?.priceRange?.maxVariantPrice?.amount);
+  for (const variant of product?.variants || []) add(variant?.price?.amount);
+  if (!prices.length) return {minPrice: 0, maxPrice: 0, hasPriceRange: false};
+  const minPrice = Math.min(...prices);
+  const maxPrice = Math.max(...prices);
+  return {minPrice, maxPrice, hasPriceRange: maxPrice - minPrice >= 0.01};
+}
+
 function getPrice(product: any) {
   const selectedVariant = product?.selectedVariant || product?.variants?.[0];
 
@@ -69,6 +86,7 @@ const RelatedProductCard = memo(function RelatedProductCard({
   product: any;
 }) {
   const price = getPrice(product);
+  const {minPrice, maxPrice, hasPriceRange} = getVariantPriceRange(product);
   const shippingLabel = getShippingLabel(product);
 
   return (
@@ -100,7 +118,9 @@ const RelatedProductCard = memo(function RelatedProductCard({
         </h3>
 
         <p className="text-sm font-extrabold text-[#111111] sm:mb-3 sm:text-2xl">
-          ${price.toFixed(2)}
+          {hasPriceRange
+            ? `$${minPrice.toFixed(2)} – $${maxPrice.toFixed(2)}`
+            : `$${price.toFixed(2)}`}
         </p>
 
         <span className="hidden items-center gap-1.5 rounded-full bg-[#E7F0EB] px-3 py-1 text-xs font-bold text-[#0F5A46] sm:inline-flex">

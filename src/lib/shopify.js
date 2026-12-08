@@ -691,6 +691,10 @@ const productFields = `
       amount
       currencyCode
     }
+    maxVariantPrice {
+      amount
+      currencyCode
+    }
   }
 
   compareAtPriceRange {
@@ -783,6 +787,10 @@ const productCardFields = `
 
   priceRange {
     minVariantPrice {
+      amount
+      currencyCode
+    }
+    maxVariantPrice {
       amount
       currencyCode
     }
@@ -3065,7 +3073,7 @@ export async function getCatalogIndex() {
 
 
 
-            priceRange { minVariantPrice { amount } }
+            priceRange { minVariantPrice { amount } maxVariantPrice { amount } }
 
 
 
@@ -3429,7 +3437,7 @@ export async function getCollectionCatalogIndex(handle) {
 
 
 
-              priceRange { minVariantPrice { amount } }
+              priceRange { minVariantPrice { amount } maxVariantPrice { amount } }
 
 
 
