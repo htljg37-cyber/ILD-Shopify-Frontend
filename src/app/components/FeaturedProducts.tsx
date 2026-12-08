@@ -100,6 +100,23 @@ function getCategoryLabel(product: any): string {
 
 
 
+// Lowest and highest variant price, for showing "$49.99 – $139.99" on cards
+// when a product's variants have different prices.
+function getVariantPriceRange(product: any) {
+  const prices: number[] = [];
+  const add = (amount: unknown) => {
+    const value = Number(amount);
+    if (Number.isFinite(value) && value > 0) prices.push(value);
+  };
+  add(product?.priceRange?.minVariantPrice?.amount);
+  add(product?.priceRange?.maxVariantPrice?.amount);
+  for (const variant of product?.variants || []) add(variant?.price?.amount);
+  if (!prices.length) return {minPrice: 0, maxPrice: 0, hasPriceRange: false};
+  const minPrice = Math.min(...prices);
+  const maxPrice = Math.max(...prices);
+  return {minPrice, maxPrice, hasPriceRange: maxPrice - minPrice >= 0.01};
+}
+
 function getPriceInfo(product: any) {
 
   const selectedVariant =
@@ -130,18 +147,22 @@ function getPriceInfo(product: any) {
 
   );
 
+  const {minPrice, maxPrice, hasPriceRange} = getVariantPriceRange(product);
+  // With a price range the card shows "min – max", so a single variant's
+  // sale price would be misleading.
   const hasCompareAtPrice =
-
-    Number.isFinite(compareAtPrice) && compareAtPrice > price;
+    !hasPriceRange &&
+    Number.isFinite(compareAtPrice) &&
+    compareAtPrice > price;
 
 
 
   return {
-
     price,
-
+    minPrice,
+    maxPrice,
+    hasPriceRange,
     compareAtPrice,
-
     hasCompareAtPrice,
 
     discountPercent: hasCompareAtPrice
@@ -216,9 +237,15 @@ const FeaturedProductCard = memo(function FeaturedProductCard({
 
   const isOutOfStock = !isProductAvailable(product);
 
-  const {price, compareAtPrice, hasCompareAtPrice, discountPercent} =
-
-    getPriceInfo(product);
+  const {
+    price,
+    minPrice,
+    maxPrice,
+    hasPriceRange,
+    compareAtPrice,
+    hasCompareAtPrice,
+    discountPercent,
+  } = getPriceInfo(product);
 
   const shippingLabel = getShippingLabel(product);
 
@@ -334,7 +361,7 @@ const FeaturedProductCard = memo(function FeaturedProductCard({
 
 
 
-        <div className="absolute bottom-2 right-2 opacity-100 transition-opacity sm:inset-x-4 sm:bottom-4 sm:right-auto duration-200 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-within:opacity-100">
+        <div className="absolute bottom-2 right-2 opacity-100 transition-opacity sm:inset-x-4 sm:bottom-4 duration-200 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-within:opacity-100">
 
           <button
 
@@ -345,7 +372,7 @@ const FeaturedProductCard = memo(function FeaturedProductCard({
             disabled={isAdding || isOutOfStock}
 
             aria-label={isOutOfStock ? 'Out of stock' : `Quick add ${product.title} to cart`}
-            className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold text-white shadow-[0_6px_14px_rgba(15,90,70,0.25)] sm:h-10 sm:w-full sm:rounded-xl ${
+            className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold text-white shadow-[0_6px_14px_rgba(15,90,70,0.25)] sm:h-11 sm:w-full sm:gap-2 sm:rounded-xl sm:px-5 sm:tracking-wide ${
 
               isOutOfStock
 
@@ -363,11 +390,11 @@ const FeaturedProductCard = memo(function FeaturedProductCard({
 
             {isAdded ? (
 
-              <CheckCircle2 className="h-4 w-4 sm:mr-2" />
+              <CheckCircle2 className="h-4 w-4" />
 
             ) : (
 
-              <ShoppingCart className="h-4 w-4 sm:mr-2" />
+              <ShoppingCart className="h-4 w-4" />
 
             )}
 
@@ -411,7 +438,9 @@ const FeaturedProductCard = memo(function FeaturedProductCard({
 
           <span className="text-sm font-extrabold text-[#111111] sm:text-2xl">
 
-            ${price.toFixed(2)}
+            {hasPriceRange
+              ? `$${minPrice.toFixed(2)} – $${maxPrice.toFixed(2)}`
+              : `$${price.toFixed(2)}`}
 
           </span>
 

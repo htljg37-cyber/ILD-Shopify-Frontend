@@ -462,6 +462,23 @@ function getCategoryLabel(product: any): string {
 
 
 
+// Lowest and highest variant price, for showing "$49.99 – $139.99" on cards
+// when a product's variants have different prices.
+function getVariantPriceRange(product: any) {
+  const prices: number[] = [];
+  const add = (amount: unknown) => {
+    const value = Number(amount);
+    if (Number.isFinite(value) && value > 0) prices.push(value);
+  };
+  add(product?.priceRange?.minVariantPrice?.amount);
+  add(product?.priceRange?.maxVariantPrice?.amount);
+  for (const variant of product?.variants || []) add(variant?.price?.amount);
+  if (!prices.length) return {minPrice: 0, maxPrice: 0, hasPriceRange: false};
+  const minPrice = Math.min(...prices);
+  const maxPrice = Math.max(...prices);
+  return {minPrice, maxPrice, hasPriceRange: maxPrice - minPrice >= 0.01};
+}
+
 function getPriceInfo(product: any) {
 
 
@@ -614,14 +631,11 @@ function getPriceInfo(product: any) {
 
 
 
+  const {minPrice, maxPrice, hasPriceRange} = getVariantPriceRange(product);
+  // With a price range the card shows "min – max", so a single variant's
+  // sale price would be misleading.
   const hasCompareAtPrice =
-
-
-
-
-
-
-
+    !hasPriceRange &&
     compareAtPriceAmount !== null &&
 
 
@@ -687,45 +701,13 @@ function getPriceInfo(product: any) {
 
 
   return {
-
-
-
-
-
-
-
     price,
-
-
-
-
-
-
-
+    minPrice,
+    maxPrice,
+    hasPriceRange,
     compareAtPrice,
-
-
-
-
-
-
-
     hasCompareAtPrice,
-
-
-
-
-
-
-
     discountPercent,
-
-
-
-
-
-
-
   };
 
 
@@ -3260,11 +3242,15 @@ const ProductCard = memo(function ProductCard({
 
 
 
-  const {price, compareAtPrice, hasCompareAtPrice, discountPercent} =
-
-
-
-    getPriceInfo(product);
+  const {
+    price,
+    minPrice,
+    maxPrice,
+    hasPriceRange,
+    compareAtPrice,
+    hasCompareAtPrice,
+    discountPercent,
+  } = getPriceInfo(product);
 
 
 
@@ -3624,7 +3610,7 @@ return (
 
 
 
-        <div className="absolute bottom-2 right-2 z-40 translate-y-0 opacity-100 sm:inset-x-4 sm:bottom-4 sm:right-auto transition-[transform,opacity] duration-200 md:translate-y-2 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100 motion-reduce:transition-none">
+        <div className="absolute bottom-2 right-2 z-40 translate-y-0 opacity-100 sm:inset-x-4 sm:bottom-4 transition-[transform,opacity] duration-200 md:translate-y-2 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100 motion-reduce:transition-none">
 
 
 
@@ -3697,7 +3683,7 @@ return (
 
 
             aria-label={isOutOfStock ? 'Out of stock' : `Quick add ${product.title} to cart`}
-            className={`h-9 w-9 rounded-full p-0 text-white shadow-[0_6px_14px_rgba(15,90,70,0.25)] transition-colors duration-200 sm:h-10 sm:w-full sm:rounded-2xl sm:px-4 ${
+            className={`h-9 w-9 rounded-full p-0 text-white shadow-[0_6px_14px_rgba(15,90,70,0.25)] transition-colors duration-200 has-[>svg]:px-0 sm:h-11 sm:w-full sm:gap-2 sm:rounded-xl sm:px-5 sm:text-sm sm:font-bold sm:tracking-wide sm:has-[>svg]:px-5 ${
 
 
 
@@ -3745,7 +3731,7 @@ return (
 
 
 
-            <ShoppingCart className="h-4 w-4 sm:mr-2" />
+            <ShoppingCart className="h-4 w-4" />
 <span className="hidden sm:inline">
 
 
@@ -3882,7 +3868,9 @@ return (
 
 
 
-            {formatMoney(price)}
+            {hasPriceRange
+              ? `${formatMoney(minPrice)} – ${formatMoney(maxPrice)}`
+              : formatMoney(price)}
 
 
 
