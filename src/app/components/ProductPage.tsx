@@ -30,7 +30,7 @@ import {
   Truck,
 
   UserCircle,
-
+  ChevronDown,
 } from 'lucide-react';
 
 import {Button} from './ui/button';
@@ -132,6 +132,10 @@ function normalizeLookupValue(value: unknown) {
 }
 
 
+
+// Options with more values than this show a dropdown instead of a wall of
+// buttons (for example a display case with 80 size/base combinations).
+const OPTION_DROPDOWN_THRESHOLD = 15;
 
 function getVariantSelection(variant: any) {
 
@@ -2204,7 +2208,54 @@ export function ProductPage({
 
 
 
-                        <div className="flex flex-wrap gap-2">
+                        {option.values.length > OPTION_DROPDOWN_THRESHOLD ? (
+                          <div className="relative">
+                            <select
+                              aria-label={option.name}
+                              value={selectedOptions[option.name] || ''}
+                              onChange={(event) =>
+                                selectVariantFromOption(
+                                  resolveCandidateForOption(
+                                    optionIndex,
+                                    option.name,
+                                    event.target.value
+                                  )
+                                )
+                              }
+                              className="min-h-12 w-full cursor-pointer appearance-none rounded-xl border border-[#D8DDD8] bg-white py-3 pl-4 pr-11 text-sm font-bold text-[#111111] transition-[border-color,box-shadow] duration-150 hover:border-[#0F5A46]/50 focus:border-[#0F5A46] focus:outline-none focus:ring-2 focus:ring-[#0F5A46]/10"
+                            >
+                              {option.values.map((value: string) => {
+                                if (!optionValueExists(optionIndex, option.name, value)) {
+                                  return null;
+                                }
+                                const candidate = resolveCandidateForOption(
+                                  optionIndex,
+                                  option.name,
+                                  value
+                                );
+                                const isUnavailable =
+                                  !candidate ||
+                                  candidate.isOutOfStock ||
+                                  !candidate.availableForSale;
+                                return (
+                                  <option
+                                    key={`${option.name}-${value}`}
+                                    value={value}
+                                    disabled={isUnavailable}
+                                  >
+                                    {value}
+                                    {isUnavailable ? ' (Sold out)' : ''}
+                                  </option>
+                                );
+                              })}
+                            </select>
+                            <ChevronDown
+                              aria-hidden="true"
+                              className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#0F5A46]"
+                            />
+                          </div>
+                        ) : (
+                        <div className="flex flex-wrap gap-2">
 
                           {option.values.map((value: string) => {
 
@@ -2270,6 +2321,7 @@ export function ProductPage({
                           })}
 
                         </div>
+                        )}
 
                       </div>
 
