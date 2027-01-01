@@ -4,7 +4,7 @@ export function PrivacyPolicyPage() {
   return (
     <PolicyPage
       title="Privacy Policy"
-      lastUpdated="May 2026"
+      lastUpdated="January 2027"
     >
       <div>
         <h2 className="text-2xl font-semibold text-[#111111] mb-3">
@@ -12,7 +12,7 @@ export function PrivacyPolicyPage() {
         </h2>
 
         <p>
-          IL Distributions LLC may collect personal information such as your
+          ILD Collectibles, operated by IL Distributions LLC, may collect personal information such as your
           name, email address, shipping address, and payment details when you
           place an order or contact us through our website.
         </p>
@@ -37,7 +37,7 @@ export function PrivacyPolicyPage() {
 
         <p>
           Payments are securely processed through Shopify and trusted payment
-          providers. IL Distributions LLC does not store sensitive payment
+          providers. ILD Collectibles does not store sensitive payment
           information directly on our servers.
         </p>
       </div>

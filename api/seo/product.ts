@@ -156,7 +156,7 @@ function getBrand(product: any) {
     if (raw) return raw;
   }
   if (product.vendor && product.vendor !== 'Printify') return product.vendor;
-  return 'IL Distributions LLC';
+  return 'ILD Collectibles';
 }
 
 // Return policy shown on /returns-policy: 30 days from delivery, customer
@@ -634,50 +634,50 @@ async function serveGmcFeed(res: VercelResponse) {
 // function cannot import files from src/ at runtime). Update both together.
 const PAGE_META: Record<string, {title: string; description: string}> = {
   about: {
-    title: 'About IL Distributions | Family-Run Collectibles Store',
+    title: 'About ILD Collectibles | Family-Run Collectibles Store',
     description:
-      'Meet IL Distributions, a family-run store in Southern California selling new diecast cars, anime figures, Funko Pops and preserved roses since 2023.',
+      'Meet ILD Collectibles, a family-run store in Southern California selling new diecast cars, anime figures, Funko Pops and preserved roses since 2023.',
   },
   catalog: {
     title: 'Shop All Diecast Cars, Figures & Collectibles | ILD',
     description:
-      'Browse the full IL Distributions catalog: diecast model cars, anime figures, Funko Pops, model kits, dioramas and preserved roses. Brand new, shipped with tracking.',
+      'Browse the full ILD Collectibles catalog: diecast model cars, anime figures, Funko Pops, model kits, dioramas and preserved roses. Brand new, shipped with tracking.',
   },
   'new-arrivals': {
     title: 'New Arrivals: Latest Diecast & Collectibles | ILD',
     description:
-      'See the newest diecast models, anime figures and collectibles added to IL Distributions.',
+      'See the newest diecast models, anime figures and collectibles added to ILD Collectibles.',
   },
   collections: {
     title: 'Collections: Diecast, Figures, Model Kits & More | ILD',
     description:
-      'Shop IL Distributions by collection: diecast and model cars, collectible figures, model kits, dioramas and display cases, preserved roses and apparel.',
+      'Shop ILD Collectibles by collection: diecast and model cars, collectible figures, model kits, dioramas and display cases, preserved roses and apparel.',
   },
   brands: {
     title: 'Shop by Brand: Jada, Maisto, MINI GT, Funko & More | ILD',
     description:
-      'Find collectibles by brand at IL Distributions, including Jada, Maisto, MiJo Exclusives, MINI GT, Bburago, Funko, Banpresto and Bandai.',
+      'Find collectibles by brand at ILD Collectibles, including Jada, Maisto, MiJo Exclusives, MINI GT, Bburago, Funko, Banpresto and Bandai.',
   },
   contact: {
-    title: 'Contact IL Distributions | Customer Support',
+    title: 'Contact ILD Collectibles | Customer Support',
     description:
       'Questions about a product or order? Email support@ildistributions.com. We usually reply within 24 hours.',
   },
   'shipping-policy': {
-    title: 'Shipping Policy | IL Distributions',
-    description: 'How IL Distributions ships orders within the United States, with tracking on every shipment.',
+    title: 'Shipping Policy | ILD Collectibles',
+    description: 'How ILD Collectibles ships orders within the United States, with tracking on every shipment.',
   },
   'returns-policy': {
-    title: 'Returns Policy | IL Distributions',
-    description: 'Return and refund policy for orders placed at IL Distributions.',
+    title: 'Returns Policy | ILD Collectibles',
+    description: 'Return and refund policy for orders placed at ILD Collectibles.',
   },
   'privacy-policy': {
-    title: 'Privacy Policy | IL Distributions',
-    description: 'How IL Distributions collects, uses and protects your information.',
+    title: 'Privacy Policy | ILD Collectibles',
+    description: 'How ILD Collectibles collects, uses and protects your information.',
   },
   'terms-of-service': {
-    title: 'Terms of Service | IL Distributions',
-    description: 'Terms of service for shopping at IL Distributions.',
+    title: 'Terms of Service | ILD Collectibles',
+    description: 'Terms of service for shopping at ILD Collectibles.',
   },
 };
 
@@ -762,7 +762,7 @@ async function serveCollection(req: VercelRequest, res: VercelResponse, handle: 
     truncate(
       collection.seo?.description ||
         collection.description ||
-        `Shop ${collection.title} at IL Distributions. Brand new collectibles shipped with tracking.`,
+        `Shop ${collection.title} at ILD Collectibles. Brand new collectibles shipped with tracking.`,
       160
     )
   );

@@ -65,7 +65,7 @@ export function Footer() {
             <a href="/" className="group mb-6 inline-flex items-center transition-all duration-300 hover:-translate-y-0.5">
               <img
                 src="/logo.png"
-                alt="IL Distributions LLC"
+                alt="ILD Collectibles"
                 className="h-11 w-auto max-w-[200px] object-contain brightness-0 invert sm:h-14 sm:max-w-[240px] transition-all duration-300 group-hover:scale-[1.03] group-hover:drop-shadow-[0_8px_18px_rgba(200,164,93,0.25)]"
               />
             </a>
@@ -177,7 +177,7 @@ export function Footer() {
             </div>
 
             <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-sm text-white/55">
-              <span>© 2026 IL Distributions LLC. All rights reserved.</span>
+              <span>© 2027 ILD Collectibles, operated by IL Distributions LLC. All rights reserved.</span>
 
               <a href="/privacy-policy" className="transition-colors duration-300 hover:text-white">
                 Privacy Policy

@@ -285,7 +285,7 @@ function getAnalyticsItem(product: any, variant: any, quantity = 1) {
 
       ? brandTag.replace('brand_', '').replaceAll('-', ' ')
 
-      : 'IL Distributions',
+      : 'ILD Collectibles',
 
     item_category: categoryTag
 
@@ -2122,7 +2122,7 @@ export function ProductPage({
 
                   <span className="text-sm font-bold text-[#0F5A46]">
 
-                    IL Distributions LLC
+                    ILD Collectibles
 
                   </span>
 

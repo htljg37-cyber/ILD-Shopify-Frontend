@@ -15,7 +15,7 @@ export function PolicyPage({
         <div className="container mx-auto px-4 md:px-6">
           <div className="max-w-4xl mx-auto">
             <span className="inline-flex items-center rounded-full border border-[#0F5A46]/40 bg-[#0F5A46]/20 px-4 py-2 text-sm text-white/90 mb-6">
-              IL Distributions LLC
+              ILD Collectibles
             </span>
 
             <h1 className="text-4xl md:text-6xl font-bold text-white mb-4">
@@ -48,6 +48,9 @@ export function PolicyPage({
                   support@ildistributions.com
                 </a>
                 .
+              </p>
+              <p className="mt-2 text-sm text-[#717182]">
+                ILD Collectibles is operated by IL Distributions LLC.
               </p>
             </div>
           </div>

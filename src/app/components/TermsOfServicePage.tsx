@@ -4,7 +4,7 @@ export function TermsOfServicePage() {
   return (
     <PolicyPage
       title="Terms of Service"
-      lastUpdated="May 2026"
+      lastUpdated="January 2027"
     >
       <div>
         <h2 className="text-2xl font-semibold text-[#111111] mb-3">
@@ -12,7 +12,8 @@ export function TermsOfServicePage() {
         </h2>
 
         <p>
-          By accessing and using the IL Distributions LLC website, you agree
+          By accessing and using the ILD Collectibles website, operated by
+          IL Distributions LLC, you agree
           to comply with these Terms of Service and all applicable laws
           and regulations.
         </p>
@@ -48,7 +49,7 @@ export function TermsOfServicePage() {
         </h2>
 
         <p>
-          IL Distributions LLC shall not be held responsible for indirect,
+          ILD Collectibles and its operator, IL Distributions LLC, shall not be held responsible for indirect,
           incidental, or consequential damages resulting from the use of
           our products or website.
         </p>

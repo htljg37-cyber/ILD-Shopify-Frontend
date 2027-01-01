@@ -6,7 +6,7 @@ export default function CatalogPage() {
       </h1>
 
       <p className="text-[#717182] text-lg">
-        Browse all products from IL Distributions LLC.
+        Browse all products from ILD Collectibles.
       </p>
     </div>
   );

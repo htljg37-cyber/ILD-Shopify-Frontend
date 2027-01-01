@@ -42,7 +42,7 @@ export function NewsletterSection() {
 
             <p className="mx-auto max-w-2xl text-base leading-relaxed text-white/70 md:text-lg">
               Get notified about new arrivals, curated releases, and featured
-              products from IL Distributions LLC.
+              products from ILD Collectibles.
             </p>
           </motion.div>
 

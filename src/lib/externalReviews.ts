@@ -1,4 +1,4 @@
-// Reviews that IL Distributions customers left on other marketplaces where the
+// Reviews that ILD Collectibles customers left on other marketplaces where the
 // store also sells. They are shown with their source on every card so nobody
 // mistakes them for reviews written on this site, and they are deliberately
 // NOT added to structured data (Google does not allow third-party reviews to be
