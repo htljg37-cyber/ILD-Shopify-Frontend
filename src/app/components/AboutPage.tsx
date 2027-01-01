@@ -30,7 +30,7 @@ export function AboutPage() {
   return (
     <main className="bg-[#F7F5F0]">
       <PageHero
-        title="About IL Distributions"
+        title="About ILD Collectibles"
         description="A family-run store in Southern California bringing diecast cars, anime figures and collectibles to collectors across the U.S."
       />
 
@@ -45,7 +45,7 @@ export function AboutPage() {
           </h2>
           <div className="space-y-4 text-base leading-relaxed text-[#4A4A55]">
             <p>
-              IL Distributions began in 2023 as a small family business in Southern California. Our first
+              ILD Collectibles, formerly IL Distributions, began in 2023 as a small family business in Southern California. Our first
               product was preserved roses: real roses from Ecuador, treated to keep their color and shape for
               over a year. We still offer them for gifts and special occasions.
             </p>
@@ -67,7 +67,7 @@ export function AboutPage() {
         >
           <img
             src="/images/about/ild-diecast-shelf.jpg"
-            alt="Shelf of boxed diecast models at IL Distributions, including Jada, Maisto and MiJo Exclusives trucks and cars"
+            alt="Shelf of boxed diecast models at ILD Collectibles, including Jada, Maisto and MiJo Exclusives trucks and cars"
             width={768}
             height={1024}
             loading="lazy"
@@ -76,7 +76,7 @@ export function AboutPage() {
           <div className="col-span-2 flex flex-col gap-4">
             <img
               src="/images/about/ild-figures-shelf.jpg"
-              alt="Anime figures and Funko Pops in stock at IL Distributions, including Gundam Barbatos and Kaiju No. 8"
+              alt="Anime figures and Funko Pops in stock at ILD Collectibles, including Gundam Barbatos and Kaiju No. 8"
               width={1024}
               height={768}
               loading="lazy"

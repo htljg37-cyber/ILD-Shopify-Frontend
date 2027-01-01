@@ -328,7 +328,7 @@ export function CategoryCards() {
                 className="max-w-2xl text-sm leading-relaxed text-white/65 md:text-base"
               >
                 Explore diecast models, collectible figures, display pieces,
-                and more from ILD Distributions.
+                and more from ILD Collectibles.
               </motion.p>
             </div>
 

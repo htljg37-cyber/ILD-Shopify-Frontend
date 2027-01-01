@@ -4,7 +4,7 @@ export function ShippingPolicyPage() {
   return (
     <PolicyPage
       title="Shipping Policy"
-      lastUpdated="October 2026"
+      lastUpdated="January 2027"
     >
       <div>
         <h2 className="text-2xl font-semibold text-[#111111] mb-3">
@@ -26,7 +26,7 @@ export function ShippingPolicyPage() {
         </h2>
 
         <p>
-          IL Distributions LLC ships orders using trusted carriers such as
+          ILD Collectibles, operated by IL Distributions LLC, ships orders using trusted carriers such as
           USPS, UPS, and FedEx depending on the product, destination,
           and shipping method selected.
         </p>

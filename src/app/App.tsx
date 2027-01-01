@@ -327,7 +327,7 @@ export default function App() {
               </div>
 
               <p className="relative text-sm font-bold tracking-[0.28em] text-white/85">
-                IL DISTRIBUTIONS
+                ILD COLLECTIBLES
               </p>
             </div>
           </motion.div>

@@ -375,7 +375,7 @@ export function Header() {
             >
               <img
                 src="/logo.png"
-                alt="IL Distributions LLC"
+                alt="ILD Collectibles"
                 className="h-9 sm:h-12 lg:h-14 w-auto max-w-[180px] sm:max-w-[230px] object-contain transition-all duration-300 ease-out group-hover:scale-[1.04] group-hover:drop-shadow-[0_8px_18px_rgba(15,90,70,0.22)]"
               />
             </a>
@@ -575,7 +575,7 @@ export function Header() {
                 <a href="/" onClick={() => setMobileMenuOpen(false)}>
                   <img
                     src="/logo.png"
-                    alt="IL Distributions LLC"
+                    alt="ILD Collectibles"
                     className="h-9 w-auto max-w-[170px] object-contain"
                   />
                 </a>

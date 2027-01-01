@@ -35,7 +35,7 @@ export function PageHero({ title, description }: PageHeroProps) {
           >
             <Sparkles className="h-4 w-4 text-[#C8A45D]" />
             <span className="text-sm font-semibold text-white/90">
-              IL Distributions LLC
+              ILD Collectibles
             </span>
           </motion.div>
 

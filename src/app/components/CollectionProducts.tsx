@@ -47,7 +47,7 @@ export function CollectionProducts({ handle }: { handle: string }) {
         const description =
           collection.seo?.description ||
           collection.description ||
-          `Shop ${collection.title} at IL Distributions. Brand new collectibles shipped with tracking.`;
+          `Shop ${collection.title} at ILD Collectibles. Brand new collectibles shipped with tracking.`;
         document
           .querySelector('meta[name="description"]')
           ?.setAttribute('content', description.replace(/\s+/g, ' ').trim().slice(0, 160));

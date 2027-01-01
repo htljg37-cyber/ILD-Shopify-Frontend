@@ -179,7 +179,7 @@ export function ContactPage() {
                 <input
                   type="hidden"
                   name="_subject"
-                  value="New Contact Form Message - IL Distributions LLC"
+                  value="New Contact Form Message - ILD Collectibles"
                 />
                 <input type="hidden" name="_template" value="table" />
 
@@ -292,7 +292,7 @@ export function ContactPage() {
             <div className="min-w-0 flex-1">
               <p className="font-bold">Message sent successfully</p>
               <p className="mt-1 text-sm leading-relaxed text-white/75">
-                Thank you for contacting IL Distributions. We will respond as
+                Thank you for contacting ILD Collectibles. We will respond as
                 soon as possible.
               </p>
             </div>

@@ -5,7 +5,7 @@ export default function CatalogPage() {
     <div>
       <PageHero
         title="Catalog"
-        description="Browse all premium products available from IL Distributions LLC."
+        description="Browse all premium products available from ILD Collectibles."
       />
 
       <section className="container mx-auto px-6 py-16">
